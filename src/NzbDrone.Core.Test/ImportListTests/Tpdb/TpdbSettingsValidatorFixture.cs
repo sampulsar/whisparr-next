@@ -2,6 +2,7 @@ using System.Linq;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.ImportLists.Tpdb;
+using NzbDrone.Core.ImportLists.Tpdb.Feed;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.ImportListTests.Tpdb
@@ -56,6 +57,27 @@ namespace NzbDrone.Core.Test.ImportListTests.Tpdb
 
             result.IsValid.Should().Be(expectedIsValid);
             result.Errors.Any(e => e.PropertyName == nameof(settings.Tags)).Should().Be(!expectedIsValid);
+        }
+
+        [TestCase(0, false)]
+        [TestCase(1, true)]
+        [TestCase(60, true)]
+        [TestCase(120, true)]
+        [TestCase(121, false)]
+        public void feed_rate_limit_should_validate_within_supported_range(int rateLimit, bool expectedIsValid)
+        {
+            var settings = new TpdbFeedSettings { ApiKey = "valid-api-key", RateLimit = rateLimit };
+
+            var result = settings.Validate();
+
+            result.IsValid.Should().Be(expectedIsValid);
+            result.Errors.Any(e => e.PropertyName == nameof(settings.RateLimit)).Should().Be(!expectedIsValid);
+        }
+
+        [Test]
+        public void feed_settings_should_require_an_api_key()
+        {
+            new TpdbFeedSettings().Validate().IsValid.Should().BeFalse();
         }
     }
 }

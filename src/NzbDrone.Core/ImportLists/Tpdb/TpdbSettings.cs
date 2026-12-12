@@ -27,9 +27,10 @@ namespace NzbDrone.Core.ImportLists.Tpdb
         }
     }
 
-    public class TpdbSettingsValidator : AbstractValidator<TpdbSettings>
+    public class TpdbSettingsBaseValidator<TSettings> : AbstractValidator<TSettings>
+        where TSettings : TpdbSettingsBase<TSettings>
     {
-        public TpdbSettingsValidator()
+        public TpdbSettingsBaseValidator()
         {
             RuleFor(c => c.ApiKey)
                 .NotEmpty()
@@ -42,7 +43,40 @@ namespace NzbDrone.Core.ImportLists.Tpdb
             RuleFor(c => c.RateLimit)
                 .InclusiveBetween(1, 120)
                 .WithMessage("Must be between 1 and 120 requests per minute");
+        }
+    }
 
+    public abstract class TpdbSettingsBase<TSettings> : IProviderConfig
+        where TSettings : TpdbSettingsBase<TSettings>
+    {
+        protected virtual AbstractValidator<TSettings> Validator => new TpdbSettingsBaseValidator<TSettings>();
+
+        protected TpdbSettingsBase()
+        {
+            Limit = 100;
+            RateLimit = 60;
+            ApiKey = "";
+        }
+
+        [FieldDefinition(0, Label = "Api Key", Privacy = PrivacyLevel.ApiKey, HelpText = "Your ThePornDB API token")]
+        public string ApiKey { get; set; }
+
+        [FieldDefinition(1, Label = "Limit", HelpText = "Limit the number of movies to get, values above 1000 are capped at 1000")]
+        public int Limit { get; set; }
+
+        [FieldDefinition(2, Label = "Rate Limit", Unit = "requests/minute", HelpText = "ThePornDB allows 120 requests per minute per account and Cloudflare allows 20 requests per 10 seconds. Requests are spaced at least 600 ms apart (100/minute); lower this further if other apps use the same account.")]
+        public int RateLimit { get; set; }
+
+        public NzbDroneValidationResult Validate()
+        {
+            return new NzbDroneValidationResult(Validator.Validate((TSettings)this));
+        }
+    }
+
+    public class TpdbSettingsValidator : TpdbSettingsBaseValidator<TpdbSettings>
+    {
+        public TpdbSettingsValidator()
+        {
             RuleFor(c => c.Tags).ValidTpdbIds();
         }
     }
@@ -55,27 +89,15 @@ namespace NzbDrone.Core.ImportLists.Tpdb
         DurationDescending
     }
 
-    public class TpdbSettings : IProviderConfig
+    public class TpdbSettings : TpdbSettingsBase<TpdbSettings>
     {
-        protected virtual AbstractValidator<TpdbSettings> Validator => new TpdbSettingsValidator();
+        protected override AbstractValidator<TpdbSettings> Validator => new TpdbSettingsValidator();
 
         public TpdbSettings()
         {
-            Limit = 100;
-            RateLimit = 60;
             Sort = (int)TpdbSort.RecentlyReleased;
-            ApiKey = "";
             AfterDate = null;
         }
-
-        [FieldDefinition(0, Label = "Api Key", Privacy = PrivacyLevel.ApiKey, HelpText = "Your ThePornDB API token")]
-        public string ApiKey { get; set; }
-
-        [FieldDefinition(1, Label = "Limit", HelpText = "Limit the number of movies to get, values above 1000 are capped at 1000")]
-        public int Limit { get; set; }
-
-        [FieldDefinition(2, Label = "Rate Limit", Unit = "requests/minute", HelpText = "ThePornDB allows 120 requests per minute per account and Cloudflare allows 20 requests per 10 seconds. Requests are spaced at least 600 ms apart (100/minute); lower this further if other apps use the same account.")]
-        public int RateLimit { get; set; }
 
         [FieldDefinition(3, Label = "Sort", Type = FieldType.Select, SelectOptions = typeof(TpdbSort), HelpText = "Order the scenes are fetched in")]
         public int Sort { get; set; }
@@ -88,10 +110,5 @@ namespace NzbDrone.Core.ImportLists.Tpdb
 
         [FieldDefinition(6, Label = "Tag IDs", HelpText = "ThePornDB tag IDs, comma separated (Optional)")]
         public string Tags { get; set; }
-
-        public NzbDroneValidationResult Validate()
-        {
-            return new NzbDroneValidationResult(Validator.Validate(this));
-        }
     }
 }

@@ -13,7 +13,7 @@ namespace NzbDrone.Core.ImportLists.Tpdb
     }
 
     public abstract class TpdbImportBase<TSettings> : HttpImportListBase<TSettings>, ITpdbImportList
-        where TSettings : TpdbSettings, new()
+        where TSettings : TpdbSettingsBase<TSettings>, new()
     {
         protected TpdbImportBase(IHttpClient httpClient,
                                  IImportListStatusService importListStatusService,
