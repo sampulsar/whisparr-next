@@ -1,7 +1,0 @@
-.text {
-  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
-
-  overflow-wrap: anywhere;
-
-  white-space: normal;
-}
